@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D.H.L - Sistema de Detetives v4.1</title>
+    
+    <!-- Bibliotecas Necessárias -->
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+    <style>
+        @font-face { font-family: 'Aloja'; src: url('Aloja-Light.otf'); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            height: 100vh; display: flex; justify-content: center; align-items: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden;
+        }
+
+        /* --- INTRO --- */
+        #intro-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #000; z-index: 9999;
+            display: flex; justify-content: center; align-items: center; cursor: pointer;
+        }
+        #intro-gif { width: 100%; height: 100%; object-fit: contain; }
+
+        #music-control {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(10px);
+            color: white; border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px; border-radius: 50%; width: 45px; height: 45px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 18px; transition: 0.3s;
+        }
+
+        /* --- TELA INICIAL --- */
+        #screen-1 { display: none; flex-direction: column; align-items: center; text-align: center; }
+        .logo-text { font-size: 100px; color: white; text-shadow: 0 10px 20px rgba(0,0,0,0.1); font-family: 'Aloja'; }
+        .location-info { font-size: 24px; color: white; margin-top: 10px; opacity: 0.9; }
+        
+        #btn-avancar { 
+            background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(15px);
+            color: white; font-size: 24px; padding: 15px 60px; 
+            border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; 
+            cursor: pointer; transition: 0.3s; font-family: 'Aloja'; margin-top: 30px;
+        }
+        #btn-avancar:hover { background: rgba(255, 255, 255, 0.4); transform: translateY(-3px); }
+
+        /* --- INTERFACE PRINCIPAL v4.1 --- */
+        #screen-2 { 
+            display: none; width: 95vw; height: 92vh; 
+            background: rgba(255, 255, 255, 0.35); backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.12); overflow: hidden;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        .sidebar { 
+            width: 280px; background: rgba(255, 255, 255, 0.25); 
+            display: flex; flex-direction: column; padding: 24px; 
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-type { 
+            background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.2); 
+            color: #333; padding: 12px; cursor: pointer; border-radius: 10px; margin: 5px 0; 
+            font-size: 13px; font-weight: 500; text-align: left; transition: 0.2s;
+        }
+        .btn-type.active { background: white; color: #0078d4; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+
+        .work-area { flex-grow: 1; padding: 30px; display: flex; flex-direction: column; align-items: center; position: relative; overflow-y: auto; }
+        
+        .title-input-container {
+            width: 100%; max-width: 800px; margin-bottom: 15px;
+        }
+        .title-input {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1);
+            font-size: 18px; outline: none; background: rgba(255,255,255,0.8);
+        }
+
+        .welcome-text {
+            color: #444; font-size: 18px; text-align: center; margin-bottom: 15px;
+            font-weight: 400; width: 100%; max-width: 800px;
+        }
+
+        .editor-container { 
+            width: 100%; height: 65%; background: white; 
+            border-radius: 18px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.04);
+            border: 1px solid rgba(0,0,0,0.05); position: relative;
+        }
+        .notepad-textarea { 
+            width: 100%; height: 100%; border: none; outline: none; 
+            font-size: 18px; color: #222; line-height: 1.6; resize: none;
+        }
+
+        /* Tabela */
+        #spreadsheet-view table { width: 100%; border-collapse: collapse; }
+        #spreadsheet-view th { background: #f9f9f9; padding: 12px; border: 1px solid #eee; text-align: left; color: #666; }
+        #spreadsheet-view td { border: 1px solid #eee; padding: 0; }
+        #spreadsheet-view input { width: 100%; padding: 12px; border: none; outline: none; font-size: 16px; }
+
+        /* Mapa Mental */
+        #mindmap-view { width: 100%; height: 100%; position: relative; background: #fafafa; border-radius: 10px; overflow: hidden; }
+        .mindmap-node { 
+            position: absolute; padding: 10px 15px; background: white; border: 1px solid #0078d4; 
+            border-radius: 8px; cursor: move; box-shadow: 0 4px 6px rgba(0,0,0,0.05); min-width: 120px;
+        }
+        .mindmap-node input { border: none; outline: none; width: 100%; text-align: center; font-size: 14px; background: transparent; }
+
+        /* Modal Video */
+        #modal-video {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); z-index: 10000;
+            justify-content: center; align-items: center; flex-direction: column;
+        }
+
+        #btn-main-action { 
+            margin-top: 20px; background: #0078d4; color: white; border: none; 
+            padding: 14px 50px; border-radius: 10px; font-weight: 600; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 8px 15px rgba(0, 120, 212, 0.3);
+        }
+        #btn-main-action:hover { background: #005a9e; }
+        
+        .btn-add-pista {
+            position: absolute; bottom: 10px; right: 10px; background: #0078d4; color: white;
+            border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <img src="D.H.L (1).gif" id="intro-gif">
+    </div>
+
+    <audio id="bg-music" loop> 
+        <source src="Design-sem-nome.mp3" type="audio/mpeg"> 
+    </audio>
+    <button id="music-control">🔇</button>
+
+    <div id="screen-1">
+        <div class="logo-text">D.H.L</div>
+        <p class="location-info">Detetives Helena e Lorena: Mairiporã, interior de SP, HARAS EL PASO</p>
+        <button id="btn-avancar">CRIAR RELATÓRIO</button>
+    </div>
+
+    <div id="screen-2">
+        <div class="sidebar">
+            <h2 style="color: #333; font-size: 16px; margin-bottom: 20px; font-weight: 600;">EXPLORADOR</h2>
+            <div class="type-selector">
+                <button class="btn-type active" id="btn-docx">📄 Relatório Texto</button>
+                <button class="btn-type" id="btn-xlsx">📊 Planilha Pistas</button>
+                <button class="btn-type" id="btn-pptx">💡 Mapa Mental</button>
+            </div>
+            
+            <div style="flex-grow: 1;"></div>
+
+            <div style="padding-top: 15px; border-top: 1px solid rgba(0,0,0,0.08);">
+                <p style="font-size: 11px; color: #555;">SISTEMA DE: <b>DETETIVES</b></p>
+                <button onclick="abrirAnuncio()" style="background: none; border: 1px solid #0078d4; color: #0078d4; font-size: 10px; padding: 5px; border-radius: 6px; cursor: pointer; margin-top: 8px; width: 100%;">
+                    VER ANÚNCIO v4.1 🎥
+                </button>
+            </div>
+        </div>
+
+        <div class="work-area">
+            <div class="welcome-text">
+                Sistema D.H.L v4.1 - Detetives Helena e Lorena
+            </div>
+
+            <!-- CAMPO DE TÍTULO -->
+            <div class="title-input-container">
+                <input type="text" id="docTitle" class="title-input" placeholder="Digite o título do arquivo aqui...">
+            </div>
+
+            <div class="editor-container">
+                <!-- EDITOR DOCX -->
+                <div id="note-view" style="height: 100%;">
+                    <textarea id="noteInput" class="notepad-textarea" placeholder="Digite aqui o relatório oficial..."></textarea>
+                </div>
+
+                <!-- EDITOR XLSX -->
+                <div id="spreadsheet-view" style="display:none; height: 100%; overflow-y: auto;">
+                    <table id="dhlTable">
+                       <thead>
+                           <tr><th>DATA</th><th>EVIDÊNCIA / SUSPEITO</th></tr>
+                       </thead>
+                       <tbody id="tableBody">
+                           <tr><td><input type="text"></td><td><input type="text"></td></tr>
+                           <tr><td><input type="text"></td><td><input type="text"></td></tr>
+                           <tr><td><input type="text"></td><td><input type="text"></td></tr>
+                       </tbody>
+                    </table>
+                    <button onclick="addRow()" style="margin-top:10px; background:none; border:1px dashed #999; width:100%; padding:5px; cursor:pointer;">+ Adicionar Linha</button>
+                </div>
+
+                <!-- EDITOR PPTX (MAPA MENTAL) -->
+                <div id="mindmap-view" style="display:none;">
+                    <div id="mindmap-canvas" style="width:100%; height:100%;"></div>
+                    <button class="btn-add-pista" onclick="adicionarPista()">+ NOVA PISTA</button>
+                </div>
+            </div>
+
+            <button id="btn-main-action">FINALIZAR E BAIXAR</button>
+        </div>
+    </div>
+
+    <div id="modal-video">
+        <button onclick="fecharAnuncio()" style="margin-bottom: 15px; background:white; border:none; padding:8px 25px; border-radius:30px; cursor:pointer;">VOLTAR X</button>
+        <video id="video-anuncio" width="75%" style="border-radius:15px;" controls>
+            <source src="anuncio.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const music = document.getElementById('bg-music');
+            const intro = document.getElementById('intro-screen');
+            const screen1 = document.getElementById('screen-1');
+            const musicBtn = document.getElementById('music-control');
+            let modoAtual = 'DOCX';
+
+            // INTRO E SOM
+            function iniciarSom() {
+                music.play().catch(() => {});
+                musicBtn.innerText = '🔊';
+            }
+            intro.addEventListener('click', iniciarSom);
+            setTimeout(() => {
+                intro.style.transition = "opacity 1s ease";
+                intro.style.opacity = "0";
+                setTimeout(() => { intro.style.display = "none"; screen1.style.display = "flex"; }, 1000);
+            }, 4000);
+
+            // ACESSO
+            document.getElementById('btn-avancar').addEventListener('click', () => {
+                if(prompt("PASSWORD:") === "1451") {
+                    screen1.style.display = 'none';
+                    document.getElementById('screen-2').style.display = 'flex';
+                    iniciarSom();
+                }
+            });
+
+            // ALTERNÂNCIA DE MODOS
+            function mudarModo(m) {
+                modoAtual = m;
+                document.getElementById('note-view').style.display = (m==='DOCX') ? 'block' : 'none';
+                document.getElementById('spreadsheet-view').style.display = (m==='XLSX') ? 'block' : 'none';
+                document.getElementById('mindmap-view').style.display = (m==='PPTX') ? 'block' : 'none';
+                
+                document.querySelectorAll('.btn-type').forEach(b => b.classList.remove('active'));
+                document.getElementById('btn-' + m.toLowerCase()).classList.add('active');
+                
+                const titleInput = document.getElementById('docTitle');
+                if(m === 'DOCX') titleInput.placeholder = "Título do Relatório...";
+                else if(m === 'XLSX') titleInput.placeholder = "Título da Planilha...";
+                else titleInput.placeholder = "Título do Mapa Mental...";
+            }
+            document.getElementById('btn-docx').onclick = () => mudarModo('DOCX');
+            document.getElementById('btn-xlsx').onclick = () => mudarModo('XLSX');
+            document.getElementById('btn-pptx').onclick = () => mudarModo('PPTX');
+
+            // FUNÇÕES DA TABELA
+            window.addRow = function() {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td><input type="text"></td><td><input type="text"></td>';
+                document.getElementById('tableBody').appendChild(row);
+            }
+
+            // FUNÇÕES DO MAPA MENTAL
+            window.adicionarPista = function() {
+                const canvas = document.getElementById('mindmap-canvas');
+                const node = document.createElement('div');
+                node.className = 'mindmap-node';
+                node.style.left = '50px'; node.style.top = '50px';
+                node.innerHTML = '<input type="text" placeholder="Pista...">';
+                
+                // Arrastar
+                node.onmousedown = function(e) {
+                    let shiftX = e.clientX - node.getBoundingClientRect().left;
+                    let shiftY = e.clientY - node.getBoundingClientRect().top;
+                    document.onmousemove = function(e) {
+                        node.style.left = e.clientX - canvas.getBoundingClientRect().left - shiftX + 'px';
+                        node.style.top = e.clientY - canvas.getBoundingClientRect().top - shiftY + 'px';
+                    };
+                    document.onmouseup = function() { document.onmousemove = null; };
+                };
+                canvas.appendChild(node);
+            }
+
+            // DOWNLOADS CORRIGIDOS
+            document.getElementById('btn-main-action').onclick = async function() {
+                const titulo = document.getElementById('docTitle').value || "Sem Titulo";
+                
+                if(modoAtual === 'DOCX') {
+                    const texto = document.getElementById('noteInput').value;
+                    const doc = new docx.Document({
+                        sections: [{ children: [new docx.Paragraph({ text: titulo, heading: docx.HeadingLevel.HEADING_1 }), new docx.Paragraph(texto)] }]
+                    });
+                    docx.Packer.toBlob(doc).then(blob => saveAs(blob, titulo + ".docx"));
+                } 
+                else if(modoAtual === 'XLSX') {
+                    const data = [];
+                    document.querySelectorAll('#tableBody tr').forEach(tr => {
+                        const inputs = tr.querySelectorAll('input');
+                        data.push([inputs[0].value, inputs[1].value]);
+                    });
+                    const ws = XLSX.utils.aoa_to_sheet([[titulo, ""], ["DATA", "EVIDÊNCIA"], ...data]);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "Pistas");
+                    XLSX.writeFile(wb, titulo + ".xlsx");
+                } 
+                else if(modoAtual === 'PPTX') {
+                    const pres = new PptxGenJS();
+                    const slide = pres.addSlide();
+                    slide.addText(titulo, { x: 1, y: 0.5, fontSize: 24, color: '0078d4' });
+                    document.querySelectorAll('.mindmap-node input').forEach((inp, i) => {
+                        slide.addText(inp.value, { x: 1, y: 1.5 + (i * 0.5), fontSize: 14 });
+                    });
+                    pres.writeFile({ fileName: titulo + ".pptx" });
+                }
+            }
+
+            // VIDEO
+            window.abrirAnuncio = function() {
+                music.pause();
+                document.getElementById('modal-video').style.display = 'flex';
+                document.getElementById('video-anuncio').play();
+            }
+            window.fecharAnuncio = function() {
+                document.getElementById('video-anuncio').pause();
+                document.getElementById('modal-video').style.display = 'none';
+                music.play();
+            }
+            musicBtn.onclick = () => {
+                if (music.paused) { music.play(); musicBtn.innerText = '🔊'; }
+                else { music.pause(); musicBtn.innerText = '🔇'; }
+            };
+        });
+    </script>
+</body>
+</html>
